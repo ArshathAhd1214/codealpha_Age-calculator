@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Age Calculator • CodeAlpha Task</title>
+  <meta name="description" content="A modern, accessible age calculator that returns years, months, and days. Built with vanilla HTML, CSS, and JavaScript.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%2300D1FF'/%3E%3Ctext x='50' y='60' font-size='50' text-anchor='middle' fill='white' font-family='Arial,Helvetica,sans-serif'%3E%F0%9F%95%9B%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: 225 15% 10%;
+      --card: 0 0% 100% / 0.08;
+      --text: 210 25% 96%;
+      --muted: 210 15% 75% / 0.85;
+      --brand: 195 100% 50%;
+      --brand-2: 265 90% 60%;
+      --ok: 160 70% 45%;
+      --warn: 35 95% 55%;
+      --err: 355 80% 60%;
+      --ring: 195 100% 60% / 0.65;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root { --bg: 210 40% 98%; --card: 210 20% 99% / 0.9; --text: 210 20% 12%; --muted: 210 10% 35% / 0.8; }
+      body::before { filter: blur(110px) opacity(.35) saturate(1.1); }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: hsl(var(--text)); background: hsl(var(--bg));
+      display: grid; place-items: center; padding: 24px; overflow-x: hidden;
+    }
+
+    /* Ambient gradient blobs */
+    body::before, body::after {
+      content: ""; position: fixed; inset: auto; width: 70vmax; height: 70vmax; border-radius: 50%;
+      background: radial-gradient(closest-side, hsl(var(--brand)/.6), transparent 65%),
+                  radial-gradient(closest-side, hsl(var(--brand-2)/.55), transparent 60%);
+      filter: blur(140px) opacity(.5); z-index: -1; animation: float 20s ease-in-out infinite;
+    }
+    body::before { top: -20vmax; left: -20vmax; }
+    body::after  { bottom: -25vmax; right: -15vmax; animation-duration: 26s; }
+    @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-30px) } }
+
+    .wrap { width: min(920px, 100%); }
+
+    .header {
+      display: grid; gap: 12px; text-align: center; margin-bottom: 20px;
+    }
+    .brand {
+      display: inline-grid; grid-auto-flow: column; align-items: center; gap: 10px; place-self: center;
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; letter-spacing: .2px; color: hsl(var(--text));
+      background: linear-gradient(135deg, hsl(var(--brand)/.14), hsl(var(--brand-2)/.14));
+      border: 1px solid hsl(var(--brand)/.25);
+    }
+    .title { font-size: clamp(28px, 4vw, 44px); line-height: 1.05; margin: 0; }
+    .subtitle { margin: 0; color: hsl(var(--muted)); font-size: clamp(14px, 2.4vw, 16px); }
+
+    .card {
+      backdrop-filter: blur(14px) saturate(1.1);
+      background: linear-gradient(180deg, hsl(var(--card)), hsl(var(--card))); border: 1px solid hsl(210 20% 95% / 0.1);
+      box-shadow: 0 10px 30px hsl(0 0% 0% / .25);
+      border-radius: 24px; padding: 24px; display: grid; gap: 18px;
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 780px) { .grid { grid-template-columns: 1.2fr .8fr; } }
+
+    .section-title { font-size: 15px; text-transform: uppercase; letter-spacing: .16em; color: hsl(var(--muted)); margin: 8px 0 0; }
+
+    .form {
+      display: grid; gap: 14px; align-content: start; position: relative;
+    }
+    .field-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .field { grid-column: span 2; }
+    .field.year { grid-column: span 2; }
+    @media (max-width: 420px) { .field-row { grid-template-columns: 1fr; } .field, .field.year { grid-column: 1 / -1; } }
+
+    label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: hsl(var(--muted)); display: inline-block; margin-bottom: 6px; }
+    select, input[type="number"] {
+      width: 100%; appearance: none; -webkit-appearance: none; border: 1px solid hsl(210 20% 95% / 0.12);
+      background: hsl(210 20% 98% / .05); color: hsl(var(--text));
+      border-radius: 14px; padding: 12px 14px; font-size: 16px; line-height: 1.2; outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    select:focus, input[type="number"]:focus { border-color: hsl(var(--ring)); box-shadow: 0 0 0 6px hsl(var(--ring)/.25); background: hsl(210 20% 98% / .1); }
+
+    .controls { display: grid; grid-auto-flow: column; justify-content: start; gap: 12px; margin-top: 4px; }
+    button {
+      cursor: pointer; border: 0; border-radius: 14px; padding: 12px 16px; font-weight: 600; font-size: 15px;
+      transition: transform .05s ease, box-shadow .2s ease; will-change: transform;
+    }
+    .btn-primary { background: linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand-2))); color: white; box-shadow: 0 8px 18px hsl(var(--brand)/.35); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-ghost { background: hsl(210 20% 95% / 0.06); color: hsl(var(--text)); border: 1px solid hsl(210 20% 95% / 0.12); }
+
+    .error { display:none; border-radius: 12px; padding: 10px 12px; font-size: 14px; color: hsl(var(--err)); background: hsl(355 80% 60% / .12); border: 1px solid hsl(355 70% 60% / .3); }
+    .error.show { display:block; }
+
+    .result {
+      display: grid; align-content: start; gap: 12px; padding: 14px; border-radius: 18px;
+      background: linear-gradient(180deg, hsl(210 20% 98% / .05), transparent);
+      border: 1px dashed hsl(210 20% 95% / .18);
+    }
+
+    .age-line { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; }
+    .age-line strong { background: linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand-2))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+    .fact {
+      text-align: center; border-radius: 14px; padding: 12px; border: 1px solid hsl(210 20% 95% / 0.12);
+      background: hsl(210 20% 98% / .05);
+    }
+    .fact .num { font-size: 22px; font-weight: 800; }
+    .fact .lbl { font-size: 12px; color: hsl(var(--muted)); text-transform: uppercase; letter-spacing: .12em; }
+
+    footer { margin-top: 14px; text-align: center; color: hsl(var(--muted)); font-size: 12px; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="header">
+      <span class="brand" aria-label="Brand chip">Vanilla JS • Age Calculator</span>
+      <h1 class="title">Calculate your exact age in <em>years</em>, <em>months</em>, and <em>days</em>.</h1>
+      <p class="subtitle">Built for <strong>www.codealpha.tech</strong> — no libraries, just clean HTML/CSS/JS, precise date math, and accessible UI.</p>
+    </header>
+
+    <section class="card grid" aria-labelledby="form-title">
+      <div>
+        <h2 id="form-title" class="section-title">Enter Date of Birth</h2>
+        <form class="form" id="age-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="day">Day</label>
+              <select id="day" name="day" required aria-required="true">
+                <option value="" selected disabled>DD</option>
+                <!-- days 1..31 inserted by JS -->
+              </select>
+            </div>
+            <div class="field">
+              <label for="month">Month</label>
+              <select id="month" name="month" required aria-required="true">
+                <option value="" selected disabled>MM</option>
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+            </div>
+            <div class="field year">
+              <label for="year">Year</label>
+              <input id="year" name="year" type="number" inputmode="numeric" placeholder="YYYY" required aria-required="true" />
+            </div>
+          </div>
+
+          <div id="error" class="error" role="alert" aria-live="polite"></div>
+
+          <div class="controls">
+            <button class="btn-primary" type="submit" id="calc-btn">Calculate Age</button>
+            <button class="btn-ghost" type="button" id="reset-btn" aria-label="Reset form">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div>
+        <h2 class="section-title">Result</h2>
+        <div class="result" aria-live="polite" aria-atomic="true">
+          <div class="age-line" id="age-line">Enter your date of birth to see the result.</div>
+          <div class="facts" id="facts" hidden>
+            <div class="fact"><div class="num" id="weeks">–</div><div class="lbl">Weeks</div></div>
+            <div class="fact"><div class="num" id="days">–</div><div class="lbl">Total Days</div></div>
+            <div class="fact"><div class="num" id="nextbd">–</div><div class="lbl">Days to Next Birthday</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Crafted with ♥ for learning DOM, Date & Time, and validation. Source-free, single file. © <span id="yearNow"></span>
+    </footer>
+  </main>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (sel) => document.querySelector(sel);
+    const daySel = $('#day');
+    const monthSel = $('#month');
+    const yearInp = $('#year');
+    const err = $('#error');
+    const ageLine = $('#age-line');
+    const factsBox = $('#facts');
+    const weeksEl = $('#weeks');
+    const daysEl = $('#days');
+    const nextBdEl = $('#nextbd');
+    document.getElementById('yearNow').textContent = new Date().getFullYear();
+
+    // Populate day options 1..31
+    for (let d = 1; d <= 31; d++) {
+      const opt = document.createElement('option');
+      opt.value = String(d);
+      opt.textContent = String(d).padStart(2, '0');
+      daySel.appendChild(opt);
+    }
+
+    // Keep day range valid for selected month+year
+    function daysInMonth(year, monthIdx1) { // monthIdx1: 1..12
+      return new Date(year, monthIdx1, 0).getDate();
+    }
+
+    function clampDayOptions() {
+      const y = parseInt(yearInp.value, 10);
+      const m = parseInt(monthSel.value, 10);
+      if (!y || !m) return;
+      const max = daysInMonth(y, m);
+      [...daySel.options].forEach((opt, i) => {
+        if (i === 0) return; // placeholder
+        const val = parseInt(opt.value, 10);
+        opt.disabled = val > max;
+      });
+      if (daySel.value && parseInt(daySel.value, 10) > max) {
+        daySel.value = String(max);
+      }
+    }
+
+    yearInp.addEventListener('input', clampDayOptions);
+    monthSel.addEventListener('change', clampDayOptions);
+
+    // ===== Validation =====
+    function showError(msg) { err.textContent = msg; err.classList.add('show'); }
+    function clearError() { err.textContent = ''; err.classList.remove('show'); }
+
+    function parseDOB() {
+      const d = parseInt(daySel.value, 10);
+      const m = parseInt(monthSel.value, 10);
+      const y = parseInt(yearInp.value, 10);
+      if (!d || !m || !y) throw new Error('Please fill day, month, and year.');
+      if (String(y).length !== 4) throw new Error('Year must be 4 digits (e.g., 1998).');
+      const today = new Date();
+      const currentYear = today.getFullYear();
+      if (y < 1895) throw new Error('Year seems too far in the past. Please enter a valid year (≥ 1895).');
+      if (y > currentYear) throw new Error('Year cannot be in the future.');
+
+      const birth = new Date(y, m - 1, d);
+      // Guard against invalid dates like 31 Feb
+      if (birth.getFullYear() !== y || birth.getMonth() !== m - 1 || birth.getDate() !== d) {
+        throw new Error('That date does not exist. Please check the day for the selected month/year.');
+      }
+      if (birth > today) throw new Error('Date of birth cannot be in the future.');
+      return birth;
+    }
+
+    // ===== Age calculator (years, months, days) =====
+    function calcAge(birth, ref = new Date()) {
+      // Work with local dates at midnight to avoid TZ hiccups
+      const today = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+      let y = today.getFullYear() - birth.getFullYear();
+      let m = today.getMonth() - birth.getMonth();
+      let d = today.getDate() - birth.getDate();
+
+      if (d < 0) {
+        // borrow a month
+        m -= 1;
+        const prevMonthLastDay = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+        d += prevMonthLastDay;
+      }
+      if (m < 0) {
+        m += 12;
+        y -= 1;
+      }
+
+      // extra facts
+      const diffMs = today - birth;
+      const totalDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+      const totalWeeks = Math.floor(totalDays / 7);
+
+      // next birthday countdown
+      let next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+      if (next <= today) next = new Date(today.getFullYear() + 1, birth.getMonth(), birth.getDate());
+      const daysToNext = Math.round((next - today) / (24 * 60 * 60 * 1000));
+
+      return { years: y, months: m, days: d, totalDays, totalWeeks, daysToNext };
+    }
+
+    function formatAge(a) {
+      const parts = [];
+      if (a.years) parts.push(`<strong>${a.years}</strong> year${a.years!==1?'s':''}`);
+      if (a.months) parts.push(`<strong>${a.months}</strong> month${a.months!==1?'s':''}`);
+      parts.push(`<strong>${a.days}</strong> day${a.days!==1?'s':''}`);
+      return parts.join(', ');
+    }
+
+    // ===== Handlers =====
+    $('#age-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearError();
+      try {
+        const birth = parseDOB();
+        const a = calcAge(birth);
+        ageLine.innerHTML = `You are ${formatAge(a)} old.`;
+        weeksEl.textContent = a.totalWeeks.toLocaleString();
+        daysEl.textContent = a.totalDays.toLocaleString();
+        nextBdEl.textContent = a.daysToNext.toLocaleString();
+        factsBox.hidden = false;
+      } catch (ex) {
+        showError(ex.message);
+        factsBox.hidden = true;
+        ageLine.textContent = 'Please correct the input and try again.';
+      }
+    });
+
+    $('#reset-btn').addEventListener('click', () => {
+      daySel.value = '';
+      monthSel.value = '';
+      yearInp.value = '';
+      clearError();
+      factsBox.hidden = true;
+      ageLine.textContent = 'Enter your date of birth to see the result.';
+    });
+
+    // Keyboard UX: Enter submits from any field
+    [daySel, monthSel, yearInp].forEach(el => el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); $('#calc-btn').click(); }
+    }));
+  </script>
+</body>
+</html>
+<!--
+  This HTML file is a simple age calculator that allows users to input their date of birth
+  and calculates their age in years, months, and days. It also provides additional facts
+  like total weeks lived and days until the next birthday.
+  
+  The code is structured to be accessible, responsive, and uses vanilla JavaScript for functionality.
+  It includes form validation and dynamic updates based on user input.  
